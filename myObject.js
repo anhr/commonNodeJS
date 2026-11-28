@@ -510,20 +510,11 @@ class MyObject {
 				const pointLength = this.pointLength ? this.pointLength() : points[0].w === undefined ? 3 : 4, pointsLength = points.length;
 				createPositionAttribute( pointLength, pointsLength);
 				const boLog = this.classSettings && (this.classSettings.debug != undefined) && (this.classSettings.debug != false) && (this.classSettings.debug.log != false);
+				const positions = settings.object.geometry.positions;
+				const itemSize = settings.bufferGeometry.attributes.position.itemSize;
 				for (let timeId = 0; timeId < getPlayerTimesLength(); timeId++) {
 					
 					if (boLog) console.log('timeId = ' + timeId);
-//					let vector;
-					const positions = settings.object.geometry.positions;
-					const itemSize = settings.bufferGeometry.attributes.position.itemSize;
-/*					
-					if ( positions) {
-						switch(itemSize) {
-							case 4: vector = new THREE.Vector4(); break;
-							default: console.error(sHyperSphere + ': get angles. Invalid itemSize = ' + itemSize);
-						}
-					}
-*/					
 					for (let i = 0; i < points.length; i++) {
 
 						const vertice = this.setPositionAttributeFromPoint(

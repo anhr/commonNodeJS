@@ -1760,16 +1760,13 @@ this.object = () => {
 				}
 
 			}
-			this.updateCRadius = (r) => {
+			this.updateCRadius = () => {
+				const r = classSettings.overriddenProperties.rTime();
 				const cRadius = aAngleControls.cRadius;
 				if (!cRadius) return;
 				const input = cRadius.domElement.querySelector( 'input' ), readOnly = input.readOnly;
 				input.readOnly = false;
 				cRadius.object[cRadius.property] = r;
-/*				
-				if ( cRadius.__onChange )
-					cRadius.__onChange.call( cRadius, r );
-*/					
 				cRadius.initialValue = r;
 				cRadius.updateDisplay();
 				input.readOnly = readOnly;
@@ -1927,7 +1924,8 @@ this.object = () => {
 								verticeId = parseInt(verticeId);
 
 								let boPushDefaultAngles = true;
-								if (verticeId != aAngleControls.verticeId) anglesDefault.length = 0;
+								if (verticeId != (aAngleControls.verticeId + (settings.guiPoints ? settings.guiPoints.timeId : 0) * settings.object.geometry.angles.length))
+									anglesDefault.length = 0;
 								else boPushDefaultAngles = false;//Пользователь отредактировал угол в gui. Не надо изменять anglesDefault
 								
 								if (!anglesCur) anglesCur = settings.object.geometry.angles;
@@ -2119,7 +2117,12 @@ this.object = () => {
 								}
 								createAnglesControls(fAdvansed, aAngleControls, anglesDefault);
 
-								aAngleControls.cRadius = fAdvansed.add({ verticeRadius: options.player ? options.player.getTime() : 0, }, 'verticeRadius', options.scales.w.min, options.scales.w.max, (options.scales.w.max - options.scales.w.min)/100).
+								aAngleControls.cRadius = fAdvansed.add(
+									{
+//										verticeRadius: options.player ? options.player.getTime() : 0,
+										verticeRadius: classSettings.overriddenProperties.rTime(),
+									},
+									'verticeRadius', options.scales.w.min, options.scales.w.max, (options.scales.w.max - options.scales.w.min)/100).
 									onChange((verticeRadius) => {
 
 										if (readOnly.isReadOnlyController(aAngleControls.cRadius)) return;
