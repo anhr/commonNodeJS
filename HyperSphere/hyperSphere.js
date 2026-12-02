@@ -1974,7 +1974,7 @@ this.object = () => {
 									0;
 								if(settings.object.geometry.angles === undefined) console.error(sHyperSphere + ': Invalid parameters.');
 
-								aAngleControls.verticeId = aAngleControls.verticeId - timeId * settings.object.geometry.angles.length;
+//								aAngleControls.verticeId = aAngleControls.verticeId - timeId * settings.object.geometry.angles.length;
 
 								//если оставить эту линию то если угол выходит за пределы допустимого,
 								//то этот угол автоматически возвращается в пределы допустимого с помощью органа управления gui
@@ -2077,7 +2077,8 @@ this.object = () => {
 												if (cAngle.boSetPosition === false) return;
 //												const guiPoints = _this.object().userData.myObject.guiPoints;
 												const guiPoints = _this.object3D.userData.myObject.guiPoints;
-												guiPoints.verticeId = undefined;
+//												guiPoints.verticeId = undefined;
+												guiPoints.verticeId = aAngleControls.verticeId;
 												const verticeAngles = classSettings.overriddenProperties.verticeAngles(guiPoints.timeAngles || angles, aAngleControls.verticeId);
 												if (verticeAngles[angleId] === angle) return;
 												verticeAngles[angleId] = angle;
