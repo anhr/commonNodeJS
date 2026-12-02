@@ -2647,12 +2647,10 @@ this.object = () => {
 									// поэтому проверяем инвертированное значение либо ставим минимальный setTimeout
 									setTimeout(() => {
 										if (!aAngleControls.fRandomCloud.closed) {
-//											const vertice = position.angles[aAngleControls.verticeId];
-/*											
-											const userData = settings.bufferGeometry.userData;
-											const vertice = userData.position[userData.timeId * settings.object.geometry.angles.length + aAngleControls.verticeId];
-*/											
+											const timeIdOld = settings.bufferGeometry.userData.timeId;
+											settings.bufferGeometry.userData.timeId = settings.guiPoints.timeId;
 											const vertice = settings.bufferGeometry.userData.position[aAngleControls.verticeId];
+											settings.bufferGeometry.userData.timeId = timeIdOld;
 											const aNoiseAngles = [];
 											const sigma = classSettings.compute.config.SIGMA;
 											for(let i = 0; i < 100; i++)
