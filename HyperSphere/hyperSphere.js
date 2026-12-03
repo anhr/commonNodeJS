@@ -1757,6 +1757,7 @@ this.object = () => {
 
 					if (aAngleControls.cRadius) aAngleControls.cRadius.setValue(settings.bufferGeometry.userData.position[verticeId].radius);
 
+					if (aAngleControls.cloud) aAngleControls.cloud.update();
 				}
 
 			}
@@ -2641,25 +2642,25 @@ this.object = () => {
 								// Находим элемент заголовка папки в DOM
 								const folderTitle = aAngleControls.fRandomCloud.domElement.querySelector('.title');
 								folderTitle.addEventListener('click', () => {
-									let cloud;
+									const geometry = settings.object.geometry;
 									// Проверяем свойство .closed, чтобы понять, открылась папка или закрылась
 									// Важно: в момент клика состояние .closed меняется не сразу, 
 									// поэтому проверяем инвертированное значение либо ставим минимальный setTimeout
 									setTimeout(() => {
 										if (!aAngleControls.fRandomCloud.closed) {
-											const timeIdOld = settings.bufferGeometry.userData.timeId;
-											settings.bufferGeometry.userData.timeId = settings.guiPoints.timeId;
-											const vertice = settings.bufferGeometry.userData.position[aAngleControls.verticeId];
-											settings.bufferGeometry.userData.timeId = timeIdOld;
+											const bufferGeometry = settings.bufferGeometry;
+											const timeIdOld = bufferGeometry.userData.timeId;
+											bufferGeometry.userData.timeId = settings.guiPoints.timeId;
+											const vertice = bufferGeometry.userData.position[aAngleControls.verticeId];
+											bufferGeometry.userData.timeId = timeIdOld;
 											const aNoiseAngles = [];
 											const sigma = classSettings.compute.config.SIGMA;
 											for(let i = 0; i < 100; i++)
 												aNoiseAngles.push(this.addNoiseAngles(vertice, sigma));
-											console.log('Noise')
 											const options = classSettings.settings.options;
-											settings.object.geometry.indices ||= {};
-											settings.object.geometry.indices.edges ||= false;
-											cloud = this.newHyperSphere(
+											geometry.indices ||= {};
+											geometry.indices.edges ||= false;
+											aAngleControls.cloud = this.newHyperSphere(
 												//Если не делать копию classSettings.settings.options, то изменится classSettings.settings.options.scales.w.min и max,
 												//что приведет к неправильному цвету вершины в universe при ее ручном изменении
 												{
@@ -2717,8 +2718,13 @@ this.object = () => {
 													},
 						
 												});
-																	
-										} else console.log('close')
+											aAngleControls.cloud.update = () => {
+												aAngleControls.cloud.setPositionAttributeFromPoints([], true);
+											}
+										} else {
+											aAngleControls.cloud.removeHyperSphere();
+											aAngleControls.cloud = undefined;
+										}
 									}, 0);
 								});
 						
