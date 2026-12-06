@@ -578,7 +578,11 @@ class HyperSphere extends MyObject {
 				for (let i = 0; i < positions.length;) {
 					let sum = 0
 					for (let j = 0; j < itemSize; j++) sum += positions[i] * positions[i++];
-					const r = Math.sqrt(sum), sphereR = (classSettings.settings.options.playerOptions.max === null ? classSettings.r : classSettings.settings.options.playerOptions.min);
+					const r = Math.sqrt(sum),
+						sphereR = (
+							!classSettings.settings.options.playerOptions || classSettings.settings.options.playerOptions.max === null ?
+								classSettings.r : classSettings.settings.options.playerOptions.min
+						);
 					if (Math.abs(r - sphereR) > 3.1e-8)
 						console.error(sHyperSphere + ': Invalid geometry.positions. Radius ' + r + ' of vertice[' + ((i / itemSize) - 1) + '] does not equal ' + sphereR);
 				}
@@ -1565,6 +1569,9 @@ class HyperSphere extends MyObject {
 			radius: 'Radius',
 			radiusTitle: 'Hypersphere radius.',
 
+			sigma: 'Sigma',
+			sigmaTitle: 'The fraction of the radius over which the vertice is "spread out" randomly.',
+		
 			defaultButton: 'Default',
 			defaultAnglesTitle: 'Restore default angles.',
 
@@ -1608,6 +1615,9 @@ class HyperSphere extends MyObject {
 
 				lang.radius = 'Радиус';
 				lang.radiusTitle = 'Радиус гиперсферы.';
+
+				lang.sigma = 'Sigma';
+				lang.sigmaTitle = 'Доля радиуса, на которую случайно «размазана» вершина.';
 
 				lang.defaultButton = 'Восстановить';
 				lang.defaultAnglesTitle = 'Восстановить углы по умолчанию';
@@ -2639,6 +2649,10 @@ this.object = () => {
 
 								aAngleControls.fRandomCloud = fAdvansed.addFolder(lang.randomCloud);
 								dat.folderNameAndTitle(aAngleControls.fRandomCloud, lang.randomCloud, lang.randomCloudTitle);
+								
+								const cSigma = aAngleControls.fRandomCloud.add(classSettings.compute.config, 'SIGMA', 0, 1, 0.001);
+								dat.controllerNameAndTitle(cSigma, lang.sigma, lang.sigmaTitle);
+								
 								// Находим элемент заголовка папки в DOM
 								const folderTitle = aAngleControls.fRandomCloud.domElement.querySelector('.title');
 								folderTitle.addEventListener('click', () => {
@@ -2653,10 +2667,29 @@ this.object = () => {
 											bufferGeometry.userData.timeId = settings.guiPoints.timeId;
 											const vertice = bufferGeometry.userData.position[aAngleControls.verticeId];
 											bufferGeometry.userData.timeId = timeIdOld;
+											const verticesCount = 100;
 											const aNoiseAngles = [];
-											const sigma = classSettings.compute.config.SIGMA;
-											for(let i = 0; i < 100; i++)
-												aNoiseAngles.push(this.addNoiseAngles(vertice, sigma));
+											for(let i = 0; i < verticesCount; i++) aNoiseAngles.push(this.addNoiseAngles(vertice, classSettings.compute.config.SIGMA));
+											const getPositions = () => {
+												const sigma = classSettings.compute.config.SIGMA;
+//												const positions = [];
+												for(let i = 0; i < verticesCount; i++) {
+													aAngleControls.cloud.setPositionAttributeFromPoint(i, this.addNoisePoint(vertice, sigma, this.r));
+//													positions.push(this.addNoisePoint(vertice, sigma, this.r));
+/*													
+													const position = this.addNoisePoint(vertice, sigma, this.r);
+													positions.push(position.x);
+													positions.push(position.y);
+													if (position.z != undefined) {
+														positions.push(position.z);
+														if (position.w != undefined) positions.push(position.w);
+													}
+*/													
+												}
+												aAngleControls.cloud.bufferGeometry.attributes.position.needsUpdate = true;
+//												return positions;
+											}
+											cSigma.onChange((SIGMA) => { getPositions(); });
 											const options = classSettings.settings.options;
 											geometry.indices ||= {};
 											geometry.indices.edges ||= false;
@@ -2666,6 +2699,7 @@ this.object = () => {
 												{
 						
 													player: options.player,
+													//playerOptions: options.playerOptions,
 													getLanguageCode: options.getLanguageCode,
 													guiSelectPoint: options.guiSelectPoint,
 													renderer: options.renderer,
@@ -2703,6 +2737,7 @@ this.object = () => {
 															geometry: {
 						
 																angles: aNoiseAngles,
+//																positions: getPositions(),
 /*																
 																opacity: settings.object.geometry.opacity,
 																indices: {
@@ -2719,7 +2754,8 @@ this.object = () => {
 						
 												});
 											aAngleControls.cloud.update = () => {
-												aAngleControls.cloud.setPositionAttributeFromPoints([], true);
+												getPositions();
+//												aAngleControls.cloud.setPositionAttributeFromPoints(getPositions());
 											}
 										} else {
 											aAngleControls.cloud.removeHyperSphere();

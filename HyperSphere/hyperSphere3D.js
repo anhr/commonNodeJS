@@ -49,6 +49,7 @@ class HyperSphere3D extends Sphere {
 		 * @return An array of a cloud of random points in polar coordinates.
 		 **/
 		this.addNoiseAngles = (p, sigma=0) => { return utils.cartesianToPolar(averageVertices.addNoise(p, sigma)); };
+		this.addNoisePoint = (p, sigma, r) => { return utils.polarToCartesian(this.addNoiseAngles(p, sigma), r); };//Если напрямую брать averageVertices.addNoise, то непонятно почему облако растянется по углу altitude
 	}
 
 	//base methods
