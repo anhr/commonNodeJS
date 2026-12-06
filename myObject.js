@@ -445,6 +445,10 @@ class MyObject {
 									return true;
 									
 								}
+								if (_this.setPositionItem) {
+									_this.setPositionItem(positionId, name, value);
+									return true;
+								}
 								vertice[name] = value;
 								return true;
 								

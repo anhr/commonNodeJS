@@ -1507,6 +1507,26 @@ class HyperSphere extends MyObject {
 
 		}
 
+		this.setPositionItem = (positionId, name, value) => {
+
+			switch (name) {
+
+				case 'radius': 
+					const guiPoints = _this.object3D.userData.myObject.guiPoints;
+//												guiPoints.verticeId = undefined;
+					const timeId = guiPoints.timeId;
+					const verticeId = positionId - settings.object.geometry.angles.length * timeId;
+					guiPoints.verticeId = verticeId;
+//					const verticeAngles = classSettings.overriddenProperties.verticeAngles(guiPoints.timeAngles, guiPoints.verticeId);
+					const verticePosition = classSettings.overriddenProperties.getVerticePosition(verticeId, timeId);
+					const verticeAngles = classSettings.utils.cartesianToPolar(verticePosition);
+					_this.setPositionAttributeFromPoint(verticeId, classSettings.utils.polarToCartesian(verticeAngles, value), timeId);
+					return;
+
+			}
+
+		}
+
 		this.axisName = (angleId) => {
 
 			//Localization
@@ -1763,9 +1783,14 @@ this.object = () => {
 
 					if (aAngleControls.arc) aAngleControls.createArc();
 
-					if (aAngleControls.planes) aAngleControls.planes.update(changedAngleId);
+					if (aAngleControls.planes) {
+						if (changedAngleId != undefined) aAngleControls.planes.update(changedAngleId);
+						else for(let i = 0; i < aAngleControls.length; i++) aAngleControls.planes.update(i);
+					}
 
-					if (aAngleControls.cRadius) aAngleControls.cRadius.setValue(settings.bufferGeometry.userData.position[verticeId].radius);
+//непонятно зачем это сделал
+//Если оставить, то радиус немного изменится и this.update повторно запустится	
+//					if (aAngleControls.cRadius) aAngleControls.cRadius.setValue(settings.bufferGeometry.userData.position[(timeId ? settings.object.geometry.angles.length * timeId : 0) + verticeId].radius);
 
 					if (aAngleControls.cloud) aAngleControls.cloud.update();
 				}
@@ -2136,13 +2161,15 @@ this.object = () => {
 									},
 									'verticeRadius', options.scales.w.min, options.scales.w.max, (options.scales.w.max - options.scales.w.min)/100).
 									onChange((verticeRadius) => {
-
 										if (readOnly.isReadOnlyController(aAngleControls.cRadius)) return;
-										console.log('verticeRadius = ' + verticeRadius);
-	
+										const guiPoints = _this.object3D.userData.myObject.guiPoints, timeId = guiPoints.timeId;
+										const positionId = (timeId ? settings.object.geometry.angles.length * timeId : 0) + aAngleControls.verticeId;
+//const r = settings.bufferGeometry.userData.position[positionId].radius;
+										settings.bufferGeometry.userData.position[positionId].radius = verticeRadius;
+										_this.update();//aAngleControls.verticeId, angleId, guiPoints.timeId);
 									});
 								dat.controllerNameAndTitle(aAngleControls.cRadius, lang.radius, lang.radiusTitle);
-								readOnly.readOnlyEl(aAngleControls.cRadius, true);
+//								readOnly.readOnlyEl(aAngleControls.cRadius, true);
 									
 								//Edges
 
@@ -2673,8 +2700,10 @@ this.object = () => {
 											const getPositions = () => {
 												const sigma = classSettings.compute.config.SIGMA;
 //												const positions = [];
+												const positionId = settings.object.geometry.angles.length * settings.guiPoints.timeId + aAngleControls.verticeId;
+												const r = bufferGeometry.userData.position[positionId].radius;
 												for(let i = 0; i < verticesCount; i++) {
-													aAngleControls.cloud.setPositionAttributeFromPoint(i, this.addNoisePoint(vertice, sigma, this.r));
+													aAngleControls.cloud.setPositionAttributeFromPoint(i, this.addNoisePoint(vertice, sigma, r));//this.r));
 //													positions.push(this.addNoisePoint(vertice, sigma, this.r));
 /*													
 													const position = this.addNoisePoint(vertice, sigma, this.r);
