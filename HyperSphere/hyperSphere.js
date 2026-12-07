@@ -1788,9 +1788,11 @@ this.object = () => {
 						else for(let i = 0; i < aAngleControls.length; i++) aAngleControls.planes.update(i);
 					}
 
-//непонятно зачем это сделал
-//Если оставить, то радиус немного изменится и this.update повторно запустится	
-//					if (aAngleControls.cRadius) aAngleControls.cRadius.setValue(settings.bufferGeometry.userData.position[(timeId ? settings.object.geometry.angles.length * timeId : 0) + verticeId].radius);
+					if (
+						aAngleControls.cRadius && 
+						//обновлять aAngleControls.cRadius только кода изменился номер вершины
+						(aAngleControls.cRadius.object.verticeId != undefined) && (aAngleControls.cRadius.object.verticeId != aAngleControls.verticeId)
+					) aAngleControls.cRadius.setValue(settings.bufferGeometry.userData.position[(timeId ? settings.object.geometry.angles.length * timeId : 0) + verticeId].radius);
 
 					if (aAngleControls.cloud) aAngleControls.cloud.update();
 				}
@@ -1825,7 +1827,7 @@ this.object = () => {
 
 					},
 				}
-				this.line = (settings, r = 1) => {
+				this.line = (settings, r) => {
 
 					const options = classSettings.settings.options;
 					settings.object.geometry.indices ||= {};
@@ -1857,7 +1859,7 @@ this.object = () => {
 
 							} : settings.edges,
 							projectParams: { scene: classSettings.projectParams.scene, },
-							r: this.r,//classSettings.overriddenProperties.r(classSettings.settings.guiPoints ? classSettings.settings.guiPoints.timeId : 0),
+							r: r != undefined ? r : this.r,
 							debug: classSettings.debug,
 							settings: {
 
@@ -2068,6 +2070,10 @@ this.object = () => {
 
 								}
 
+								//поменять aAngleControls.cRadius только когда сменился номер вершины или идентификатор времени
+								if (aAngleControls.cRadius.object.verticeId != aAngleControls.verticeId)
+									aAngleControls.cRadius.setValue(settings.bufferGeometry.userData.position[verticeId].radius);
+
 							},
 							reset: (verticeId) => {
 
@@ -2156,17 +2162,23 @@ this.object = () => {
 
 								aAngleControls.cRadius = fAdvansed.add(
 									{
-//										verticeRadius: options.player ? options.player.getTime() : 0,
 										verticeRadius: classSettings.overriddenProperties.rTime(),
+//										isChangeRadius: false,//true - пользователь изменил радиус. Не нужно повторно изменять aAngleControls.cRadius
 									},
 									'verticeRadius', options.scales.w.min, options.scales.w.max, (options.scales.w.max - options.scales.w.min)/100).
 									onChange((verticeRadius) => {
-										if (readOnly.isReadOnlyController(aAngleControls.cRadius)) return;
+										const object = aAngleControls.cRadius.object;
+										object.verticeId = aAngleControls.verticeId;//во время обновления органов управления не нужно изменять aAngleControls.cRadius, если не изменился номер вершины
+										if (
+											readOnly.isReadOnlyController(aAngleControls.cRadius)
+//											|| object.isChangeRadius
+										) return;
 										const guiPoints = _this.object3D.userData.myObject.guiPoints, timeId = guiPoints.timeId;
 										const positionId = (timeId ? settings.object.geometry.angles.length * timeId : 0) + aAngleControls.verticeId;
-//const r = settings.bufferGeometry.userData.position[positionId].radius;
 										settings.bufferGeometry.userData.position[positionId].radius = verticeRadius;
-										_this.update();//aAngleControls.verticeId, angleId, guiPoints.timeId);
+//										object.isChangeRadius = true;
+										_this.update(aAngleControls.verticeId, undefined, guiPoints.timeId);
+//										object.isChangeRadius = false;
 									});
 								dat.controllerNameAndTitle(aAngleControls.cRadius, lang.radius, lang.radiusTitle);
 //								readOnly.readOnlyEl(aAngleControls.cRadius, true);
@@ -2596,7 +2608,8 @@ this.object = () => {
 
 									}
 
-									const vertice = position.angles[aAngleControls.verticeId],
+									const vertice = geometry.playerPosition[classSettings.settings.guiPoints.timeId].angles[aAngleControls.verticeId],
+//									const vertice = settings.bufferGeometry.userData.position[aAngleControls.verticeId],
 										longitudeId = this.dimension - 2, latitudeId = longitudeId - 1, altitudeId = latitudeId - 1;
 									const planeGeometry = (verticeAngleId, planeAngles) => {
 
@@ -2621,7 +2634,7 @@ this.object = () => {
 										for (let i = start; i <= stop; i = i + (π / 20)) {
 
 											const planeAngle = [];
-											const vertice = position.angles[aAngleControls.verticeId];
+//											const vertice = position.angles[aAngleControls.verticeId];
 											for (let verticeAngleId = 0; verticeAngleId < vertice.length; verticeAngleId++) planeAngle.push(vertice[verticeAngleId]);
 											planeAngle[verticeAngleId] = i;
 
@@ -2646,24 +2659,33 @@ this.object = () => {
 											aAngleControls.planes.update = (changedAngleId) => { this.planesGeometry(changedAngleId, aAngleControls, planeGeometry, longitudeId); }
 
 										}
+
+										//radius
+										const timeIdOld = settings.bufferGeometry.userData.timeId;
+										settings.bufferGeometry.userData.timeId = settings.guiPoints.timeId;
+										const radius = settings.bufferGeometry.userData.position[aAngleControls.verticeId].radius;
+										settings.bufferGeometry.userData.timeId = timeIdOld;
+										
 										aAngleControls.planes[verticeAngleId] = this.line({
-
-											cookieName: 'plane_' + verticeAngleId,//если не задать cookieName, то настройки дуги будут браться из настроек гиперсферы
-											object: {
-
-												name: angleName,
-												color: 'white',
-												geometry: {
-
-													angles: planeAngles,
-													opacity: 0.3,
-													indices: { edges: planeEdges, }
-
-												}
-
+												cookieName: 'plane_' + verticeAngleId,//если не задать cookieName, то настройки дуги будут браться из настроек гиперсферы
+												object: {
+	
+													name: angleName,
+													color: 'white',
+													geometry: {
+	
+														angles: planeAngles,
+														opacity: 0.3,
+														indices: { edges: planeEdges, }
+	
+													}
+	
+												},
+	
 											},
-
-										}, position.angles.player.t);
+//											position.angles.player.t
+											radius,
+										);
 										const plane = aAngleControls.planes[verticeAngleId];
 										plane.opacity();
 
@@ -2753,7 +2775,7 @@ this.object = () => {
 													} : settings.edges,
 */													
 													projectParams: { scene: classSettings.projectParams.scene, },
-													r: this.r,//classSettings.overriddenProperties.r(classSettings.settings.guiPoints ? classSettings.settings.guiPoints.timeId : 0),
+													r: vertice.radius,//Может не совпадать с this.r если пользователь вручную изменил радиус вершины
 													debug: classSettings.debug,
 													edges: false,
 													settings: {
