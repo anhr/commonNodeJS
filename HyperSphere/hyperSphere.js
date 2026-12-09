@@ -1514,7 +1514,7 @@ class HyperSphere extends MyObject {
 				case 'radius': 
 					const guiPoints = _this.object3D.userData.myObject.guiPoints;
 //												guiPoints.verticeId = undefined;
-					const timeId = guiPoints.timeId;
+					const timeId = guiPoints.timeId != undefined ? guiPoints.timeId : 0;
 					const verticeId = positionId - settings.object.geometry.angles.length * timeId;
 					guiPoints.verticeId = verticeId;
 //					const verticeAngles = classSettings.overriddenProperties.verticeAngles(guiPoints.timeAngles, guiPoints.verticeId);
@@ -2160,12 +2160,15 @@ this.object = () => {
 								}
 								createAnglesControls(fAdvansed, aAngleControls, anglesDefault);
 
+								const min = options.playerOptions.min, max = options.playerOptions.max != null ? options.playerOptions.max : this.r;
 								aAngleControls.cRadius = fAdvansed.add(
 									{
 										verticeRadius: classSettings.overriddenProperties.rTime(),
 //										isChangeRadius: false,//true - пользователь изменил радиус. Не нужно повторно изменять aAngleControls.cRadius
 									},
-									'verticeRadius', options.scales.w.min, options.scales.w.max, (options.scales.w.max - options.scales.w.min)/100).
+									'verticeRadius',
+//									options.scales.w.min, options.scales.w.max, (options.scales.w.max - options.scales.w.min)/100).
+									min, max, (max - min)/100).
 									onChange((verticeRadius) => {
 										const object = aAngleControls.cRadius.object;
 										object.verticeId = aAngleControls.verticeId;//во время обновления органов управления не нужно изменять aAngleControls.cRadius, если не изменился номер вершины

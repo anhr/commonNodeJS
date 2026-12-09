@@ -37,6 +37,7 @@ class Circle extends HyperSphere {
 	constructor(options, classSettings) {
 
 		super(options, classSettings);
+		classSettings.utils = utils;
 		this.logHyperSphere();
 
 	}

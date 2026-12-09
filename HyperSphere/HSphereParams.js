@@ -145,7 +145,7 @@ const classSettings = {
 	*/
 	edges: false,
 	//boTraces: true,
-	//r: 0.1,
+	r: 0,
 	/*
 	rRange: {
 

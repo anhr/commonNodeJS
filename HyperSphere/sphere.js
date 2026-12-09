@@ -39,6 +39,7 @@ class Sphere extends Circle {
 	 **/
 	constructor(options, classSettings) {
 		super(options, classSettings);
+		classSettings.utils = utils;
 		/**
 		 * For creating a uncertainty cloud around a vertice <b>p</b>.
 		 * @param {object} p Cartesian coordinates of the vertex near which a random point will be generated.
