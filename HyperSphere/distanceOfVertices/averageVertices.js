@@ -100,6 +100,11 @@ const averageVertices = (data, overrides) => {
 
 		// 1. Scale velocities when the space radius changes
 		const currentR = classSettings.overriddenProperties.rTime(data.timeId - 1);
+		if (currentR === 0) {
+			//думаю в этом случае надо задавать случайный адрес
+			console.error(sAverageVertices + ': iterationStep() faled! Invalud currentR = ' + currentR + '. Under constraction');
+			return;
+		}
 		const nextR = classSettings.overriddenProperties.rTime();
 		const rRatio = nextR / currentR;
 		for (let k = 0; k < velocities.length; k++) velocities[k] *= rRatio;

@@ -2160,7 +2160,7 @@ this.object = () => {
 								}
 								createAnglesControls(fAdvansed, aAngleControls, anglesDefault);
 
-								const min = options.playerOptions.min, max = options.playerOptions.max != null ? options.playerOptions.max : this.r;
+								const min = this.r != 0 ? options.playerOptions.min : 0, max = options.playerOptions.max != null ? options.playerOptions.max : this.r != 0 ? this.r : 1;
 								aAngleControls.cRadius = fAdvansed.add(
 									{
 										verticeRadius: classSettings.overriddenProperties.rTime(),

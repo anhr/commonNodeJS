@@ -42,6 +42,13 @@ const sPolarToCartesian = 'polarToCartesian';
  * @returns {array} Массив с декартовыми координатами [x, y, z, w].
  */
 export function polarToCartesian(angles, r=1, debug) {
+/*	
+	if(r === 0) {
+		//думаю тут надо добавить шум в радиус
+		console.warn(sPolarToCartesian + ': r = 0. Under constraction.');
+		return Position([0, 0, 0, 0]);
+	}
+*/	
 	const alt = angles.altitude;
 	const lat = angles.latitude;
 	const lon = angles.longitude;
@@ -91,6 +98,12 @@ export function cartesianToPolar(vertice, debug) {
 	const w = vertice.w;
 	const r = Math.sqrt(x * x + y * y + z * z + w * w);
 
+	// Обработка случая, когда точка находится в центре сферы (r = 0)
+	if (r === 0) {
+		console.warn(sCartesianToPolar + ': r = 0. Under constraction.');
+		return angles([0, 0, 0]);
+	}
+
 	// altitude рассчитывается корректно через acos (от 0 до PI)
 	const altitude = Math.acos(w / r);
 
@@ -112,7 +125,6 @@ export function cartesianToPolar(vertice, debug) {
 
 	if (debug && (isNaN(altitude) || isNaN(latitude) || isNaN(longitude))) console.error(sCartesianToPolar + ': Invalid angles: altitude = ' + altitude + ', latitude = ' + latitude + ', longitude = ' + longitude);
 	return angles([altitude, latitude, longitude]);
-//	return { latitude, longitude, altitude };
 }
 /**
  * Adds a longitude, latitude and altitude property to the vertice angles array for the hypersphere.

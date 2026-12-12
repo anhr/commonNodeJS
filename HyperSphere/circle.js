@@ -149,6 +149,7 @@ class Circle extends HyperSphere {
 		 * @param {object} circle - Circle class instance.
 		 * @returns {array} Масcив с полярными координатами: [theta: угол в радианах ]
 		 */
+/*		
 		function cartesianToPolar(vertice, circle) {
 
 			if (Array.isArray(vertice) && (vertice.x === undefined))
@@ -163,6 +164,8 @@ class Circle extends HyperSphere {
 		}
 
 		return cartesianToPolar(vertice, this);
+*/		
+		return utils.cartesianToPolar(vertice);
 
 	}
 		
@@ -188,6 +191,7 @@ class Circle extends HyperSphere {
 		 * @param {number} angles.longitude Долгота в радианах (может выходить за пределы [-π, π]).
 		 * @returns {{x: number, y: number}} Объект с декартовыми координатами x и y.
 		 */
+/*		
 		function polarToCartesian(r, angles) {
 			
 			const longitude = angles.longitude;
@@ -202,7 +206,8 @@ class Circle extends HyperSphere {
 		}
 
 		return polarToCartesian(r, angles);
-		
+*/
+		return utils.polarToCartesian(angles, r);
 	}
 	get verticeEdgesLengthMax() { return 2; }//нельзя добавлть новое ребро если у вершины уже 2 ребра
 	get dimension() { return 2; }//space dimension

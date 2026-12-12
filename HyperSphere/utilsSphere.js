@@ -55,16 +55,10 @@ export function polarToCartesian(angles, r = 1) {
 	const r_xy = r * Math.cos(lat);
 
 	// Вычисляем декартовы координаты:
-	// x = r_xy * cos(longitude) = r * cos(lat) * cos(lon)
 	const x = r_xy * Math.cos(lon);
-
-	// y = r_xy * sin(longitude) = r * cos(lat) * sin(lon)
 	const y = r_xy * Math.sin(lon);
-
-	// z = r * sin(latitude)
 	const z = r * Math.sin(lat);
 
-//	return { x, y, z };
 	return Position([x, y, z]);
 
 }
@@ -100,7 +94,7 @@ export function cartesianToPolar(vertice) {
 
 	// Обработка случая, когда точка находится в центре сферы (r = 0)
 	if (r === 0) {
-		console.error(sCartesianToPolar + ': Under constraction');
+		console.warn(sCartesianToPolar + ': r = 0. Under constraction.');
 		return angles([0, 0]);
 	}
 

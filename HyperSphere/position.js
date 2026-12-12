@@ -49,7 +49,7 @@ const Position = (position) => {
 		},
 
 	});
-	Object.defineProperty(position, 'z', {
+	if (position.length > 2) Object.defineProperty(position, 'z', {
 
 		get: () => { return position[2]; },
 		set: (z) => {
