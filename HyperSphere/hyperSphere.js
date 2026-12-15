@@ -2168,7 +2168,7 @@ this.object = () => {
 										verticeRadius: classSettings.overriddenProperties.rTime(),
 									},
 									'verticeRadius',
-									min, max, (max - min)/100).
+									min, max, (max - min)/10000).
 									onChange((verticeRadius) => {
 										const object = aAngleControls.cRadius.object;
 										object.verticeId = aAngleControls.verticeId;//во время обновления органов управления не нужно изменять aAngleControls.cRadius, если не изменился номер вершины
@@ -2775,41 +2775,72 @@ this.object = () => {
 											//const arc = arcLengthHyperSphere(classSettings.utils.polarToCartesian(getAntipodalPoint(classSettings.utils.cartesianToPolar(vertice)), r));
 
 											const aNoiseAngles = [];
-											let middleArc = 0;//сумма расстояний между vertice и вершинами облака случайных вершин деленное на количество вершин в олаке verticesCount
-															//для гиперсферы радиусом 1
-															//middleArc стремится к π когда вершины в облаке равномерно распределены по гиперсфере
-
-											//Вычисляем, сколько вершин в облаке близко и далеко от vertice
-											let shortCount = 0;//количество вершин в облаке, расттояние до которых от vertice меньше π
-											let longCount = 0;//количество вершин в облаке, расттояние до которых от vertice больше π
-											//Если shortCount приблизительно равно longCount, то вершины в облаке расположены равномерно по гиперсфере.
 											
+											//коэффициент однородности распределения вершин в облаке случайных вершин.
+											class UniformityCoefficient {
+												constructor () {
+													let middleArc = 0;//сумма расстояний между vertice и вершинами облака случайных вершин деленное на количество вершин в олаке verticesCount
+																//для гиперсферы радиусом 1
+																//middleArc стремится к π когда вершины в облаке равномерно распределены по гиперсфере
+		
+													//Вычисляем, сколько вершин в облаке близко и далеко от vertice
+													let shortCount = 0;//количество вершин в облаке, расттояние до которых от vertice меньше π
+													let longCount = 0;//количество вершин в облаке, расттояние до которых от vertice больше π
+													//Если shortCount приблизительно равно longCount, то вершины в облаке расположены равномерно по гиперсфере.
+													this.addVertice = (position) => {
+														const arc = arcLengthHyperSphere(position);
+														if(arc < π / 2) shortCount++; else longCount++;
+														middleArc += arc;
+													};
+													this.displayResult = () => {
+														middleArc = middleArc / verticesCount;
+	console.log('middleArc = ' + middleArc + '. shortCount = ' + shortCount + '. longCount = ' + longCount);
+													};
+												}
+											}
+
+											const uniformityCoefficient = new UniformityCoefficient();
 											for(let i = 0; i < verticesCount; i++) {
 												const verticeAngles = this.addNoiseAngles(vertice, classSettings.compute.config.SIGMA);
 												aNoiseAngles.push(verticeAngles);
+/*												
 												const arc = arcLengthHyperSphere(classSettings.utils.polarToCartesian(verticeAngles, r));
 												if(arc < π / 2) shortCount++; else longCount++;
 												middleArc += arc;
+*/
+												uniformityCoefficient.addVertice(classSettings.utils.polarToCartesian(verticeAngles, r));
 											}
+/*									
 //											middleArc = middleArc / (verticesCount  * r);
 											middleArc = middleArc / verticesCount;
 console.log('middleArc = ' + middleArc + '. shortCount = ' + shortCount + '. longCount = ' + longCount);
+*/
+											uniformityCoefficient.displayResult();
 											
 											const getPositions = () => {
 												const sigma = classSettings.compute.config.SIGMA;
 												const r = bufferGeometry.userData.position[positionId].radius;
+/*												
 												middleArc = 0;
 												shortCount = 0; longCount = 0;
+*/												
+												const uniformityCoefficient = new UniformityCoefficient();
 												for(let i = 0; i < verticesCount; i++) {
 													const position = this.addNoisePoint(vertice, sigma, r);
 													aAngleControls.cloud.setPositionAttributeFromPoint(i, position);
+/*													
 													const arc = arcLengthHyperSphere(position);
 													if(arc < π / 2) shortCount++; else longCount++;
 													middleArc += arc;
+*/													
+													uniformityCoefficient.addVertice(position);
 												}
+/*												
 //												middleArc = middleArc / (verticesCount  * r);
 												middleArc = middleArc / verticesCount;
 console.log('middleArc = ' + middleArc + '. shortCount = ' + shortCount + '. longCount = ' + longCount);
+*/
+												uniformityCoefficient.displayResult();
 												aAngleControls.cloud.bufferGeometry.attributes.position.needsUpdate = true;
 											}
 											cSigma.onChange((SIGMA) => { getPositions(); });
