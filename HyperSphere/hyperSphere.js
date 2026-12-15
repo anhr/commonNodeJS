@@ -2160,28 +2160,25 @@ this.object = () => {
 								}
 								createAnglesControls(fAdvansed, aAngleControls, anglesDefault);
 
-								const min = this.r != 0 ? options.playerOptions.min : 0, max = options.playerOptions.max != null ? options.playerOptions.max : this.r != 0 ? this.r : 1;
+//								const min = this.r != 0 ? options.playerOptions.min : 0,
+								const min = 0,
+									max = options.playerOptions.max != null ? options.playerOptions.max : this.r != 0 ? this.r : 1;
 								aAngleControls.cRadius = fAdvansed.add(
 									{
 										verticeRadius: classSettings.overriddenProperties.rTime(),
-//										isChangeRadius: false,//true - пользователь изменил радиус. Не нужно повторно изменять aAngleControls.cRadius
 									},
 									'verticeRadius',
-//									options.scales.w.min, options.scales.w.max, (options.scales.w.max - options.scales.w.min)/100).
 									min, max, (max - min)/100).
 									onChange((verticeRadius) => {
 										const object = aAngleControls.cRadius.object;
 										object.verticeId = aAngleControls.verticeId;//во время обновления органов управления не нужно изменять aAngleControls.cRadius, если не изменился номер вершины
 										if (
 											readOnly.isReadOnlyController(aAngleControls.cRadius)
-//											|| object.isChangeRadius
 										) return;
 										const guiPoints = _this.object3D.userData.myObject.guiPoints, timeId = guiPoints.timeId;
 										const positionId = (timeId ? settings.object.geometry.angles.length * timeId : 0) + aAngleControls.verticeId;
 										settings.bufferGeometry.userData.position[positionId].radius = verticeRadius;
-//										object.isChangeRadius = true;
 										_this.update(aAngleControls.verticeId, undefined, guiPoints.timeId);
-//										object.isChangeRadius = false;
 									});
 								dat.controllerNameAndTitle(aAngleControls.cRadius, lang.radius, lang.radiusTitle);
 //								readOnly.readOnlyEl(aAngleControls.cRadius, true);
@@ -2719,29 +2716,101 @@ this.object = () => {
 											bufferGeometry.userData.timeId = settings.guiPoints.timeId;
 											const vertice = bufferGeometry.userData.position[aAngleControls.verticeId];
 											bufferGeometry.userData.timeId = timeIdOld;
+											const positionId = settings.object.geometry.angles.length * settings.guiPoints.timeId + aAngleControls.verticeId;
 											const verticesCount = 100;
+											const r = bufferGeometry.userData.position[positionId].radius;
+											// p1, p2 — это объекты/массивы декартовых координат вершин
+											function arcLengthHyperSphere(p1, p2 = vertice) {
+											    // 1. Вычисляем скалярное произведение
+											    let dotProduct = 0;
+											    for (let i = 0; i < p1.length; i++) {
+											        dotProduct += p1[i] * p2[i];
+											    }
+											
+											    // 2. Вычисляем косинус угла и ограничиваем его диапазоном [-1, 1]
+											    let cosTheta = dotProduct / (r * r);
+											    cosTheta = Math.max(-1, Math.min(1, cosTheta));
+											
+											    // 3. Находим угол в радианах
+											    const theta = Math.acos(cosTheta);
+											
+											    // 4. Возвращаем длину дуги для гиперсферы единичного радиуса
+											    return theta;// * r;
+											}
+
+											//debug
+											/**
+											 * Вычисляет антиподальную (максимально удаленную) точку на 4D-гиперсфере.
+											 * 
+											 * @param {Object} angles - Исходные сферические координаты точки
+											 * @param {number} angles.latitude - Широта в диапазоне [-π/2, π/2]
+											 * @param {number} angles.longitude - Долгота в диапазоне [-π, π]
+											 * @param {number} angles.altitude - Третий угол (высота) в диапазоне [0, π]
+											 * @returns {Object} Координаты антиподальной точки { latitude, longitude, altitude }
+											 */
+											/*
+											function getAntipodalPoint({ latitude, longitude, altitude }) {
+											  // Сдвигаем долготу на π и возвращаем в диапазон [-π, π]
+											  let newLongitude = longitude + Math.PI;
+											  if (newLongitude > Math.PI) {
+											    newLongitude -= 2 * Math.PI;
+											  }
+											
+											  return {
+											    latitude: -latitude,
+											    longitude: newLongitude,
+											    altitude: Math.PI - altitude
+											  };
+											}
+											*/
+											// Пример использования:
+											//const point = {
+											//  latitude: Math.PI / 6,   // 30°
+											//  longitude: Math.PI / 2,  // 90°
+											//  altitude: Math.PI / 4    // 45°
+											//};
+											//const antipodal = getAntipodalPoint(point);
+											//console.log(antipodal);
+											// { latitude: -0.523598..., longitude: -1.570796..., altitude: 2.356194... }
+											//const arc = arcLengthHyperSphere(classSettings.utils.polarToCartesian(getAntipodalPoint(classSettings.utils.cartesianToPolar(vertice)), r));
+
 											const aNoiseAngles = [];
-											for(let i = 0; i < verticesCount; i++) aNoiseAngles.push(this.addNoiseAngles(vertice, classSettings.compute.config.SIGMA));
+											let middleArc = 0;//сумма расстояний между vertice и вершинами облака случайных вершин деленное на количество вершин в олаке verticesCount
+															//для гиперсферы радиусом 1
+															//middleArc стремится к π когда вершины в облаке равномерно распределены по гиперсфере
+
+											//Вычисляем, сколько вершин в облаке близко и далеко от vertice
+											let shortCount = 0;//количество вершин в облаке, расттояние до которых от vertice меньше π
+											let longCount = 0;//количество вершин в облаке, расттояние до которых от vertice больше π
+											//Если shortCount приблизительно равно longCount, то вершины в облаке расположены равномерно по гиперсфере.
+											
+											for(let i = 0; i < verticesCount; i++) {
+												const verticeAngles = this.addNoiseAngles(vertice, classSettings.compute.config.SIGMA);
+												aNoiseAngles.push(verticeAngles);
+												const arc = arcLengthHyperSphere(classSettings.utils.polarToCartesian(verticeAngles, r));
+												if(arc < π / 2) shortCount++; else longCount++;
+												middleArc += arc;
+											}
+//											middleArc = middleArc / (verticesCount  * r);
+											middleArc = middleArc / verticesCount;
+console.log('middleArc = ' + middleArc + '. shortCount = ' + shortCount + '. longCount = ' + longCount);
+											
 											const getPositions = () => {
 												const sigma = classSettings.compute.config.SIGMA;
-//												const positions = [];
-												const positionId = settings.object.geometry.angles.length * settings.guiPoints.timeId + aAngleControls.verticeId;
 												const r = bufferGeometry.userData.position[positionId].radius;
+												middleArc = 0;
+												shortCount = 0; longCount = 0;
 												for(let i = 0; i < verticesCount; i++) {
-													aAngleControls.cloud.setPositionAttributeFromPoint(i, this.addNoisePoint(vertice, sigma, r));//this.r));
-//													positions.push(this.addNoisePoint(vertice, sigma, this.r));
-/*													
-													const position = this.addNoisePoint(vertice, sigma, this.r);
-													positions.push(position.x);
-													positions.push(position.y);
-													if (position.z != undefined) {
-														positions.push(position.z);
-														if (position.w != undefined) positions.push(position.w);
-													}
-*/													
+													const position = this.addNoisePoint(vertice, sigma, r);
+													aAngleControls.cloud.setPositionAttributeFromPoint(i, position);
+													const arc = arcLengthHyperSphere(position);
+													if(arc < π / 2) shortCount++; else longCount++;
+													middleArc += arc;
 												}
+//												middleArc = middleArc / (verticesCount  * r);
+												middleArc = middleArc / verticesCount;
+console.log('middleArc = ' + middleArc + '. shortCount = ' + shortCount + '. longCount = ' + longCount);
 												aAngleControls.cloud.bufferGeometry.attributes.position.needsUpdate = true;
-//												return positions;
 											}
 											cSigma.onChange((SIGMA) => { getPositions(); });
 											const options = classSettings.settings.options;
