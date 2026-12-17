@@ -2740,39 +2740,48 @@ this.object = () => {
 
 											//debug
 											/**
-											 * Вычисляет антиподальную (максимально удаленную) точку на 4D-гиперсфере.
-											 * 
-											 * @param {Object} angles - Исходные сферические координаты точки
-											 * @param {number} angles.latitude - Широта в диапазоне [-π/2, π/2]
-											 * @param {number} angles.longitude - Долгота в диапазоне [-π, π]
-											 * @param {number} angles.altitude - Третий угол (высота) в диапазоне [0, π]
-											 * @returns {Object} Координаты антиподальной точки { latitude, longitude, altitude }
+											 * Вычисляет антиподальную точку для окружности (2D), сферы (3D) или гиперсферы (4D).
+											 *
+											 * @param {Object} angles - Объект с углами в радианах
+											 * @param {number} angles.longitude - Угол в диапазоне [-π, π] (обязателен для всех размерностей)
+											 * @param {number} [angles.latitude] - Широта в диапазоне [-π/2, π/2] (для 3D и 4D)
+											 * @param {number} [angles.altitude] - Высота в диапазоне [0, π] (только для 4D)
+											 * @returns {Object} Координаты антиподальной точки с тем же набором полей
 											 */
 											/*
-											function getAntipodalPoint({ latitude, longitude, altitude }) {
-											  // Сдвигаем долготу на π и возвращаем в диапазон [-π, π]
+											function getAntipodalPoint({ longitude, latitude, altitude }) {
+											  // 1. Для окружности, сферы и гиперсферы: сдвигаем долготу на π в пределах [-π, π]
 											  let newLongitude = longitude + Math.PI;
 											  if (newLongitude > Math.PI) {
 											    newLongitude -= 2 * Math.PI;
 											  }
 											
-											  return {
-											    latitude: -latitude,
-											    longitude: newLongitude,
-											    altitude: Math.PI - altitude
-											  };
+											  const result = { longitude: newLongitude };
+											
+											  // 2. Если передана широта (сфера 3D или гиперсфера 4D) — инвертируем её
+											  if (latitude !== undefined) {
+											    result.latitude = -latitude;
+											  }
+											
+											  // 3. Если передана высота (гиперсфера 4D) — отражаем относительно π/2
+											  if (altitude !== undefined) {
+											    result.altitude = Math.PI - altitude;
+											  }
+											
+											  return result;
 											}
-											*/
+											
 											// Пример использования:
-											//const point = {
-											//  latitude: Math.PI / 6,   // 30°
-											//  longitude: Math.PI / 2,  // 90°
-											//  altitude: Math.PI / 4    // 45°
-											//};
-											//const antipodal = getAntipodalPoint(point);
-											//console.log(antipodal);
+											const point = {
+											  latitude: Math.PI / 6,   // 30°
+											  longitude: Math.PI / 2,  // 90°
+											  altitude: Math.PI / 4    // 45°
+											};
+											const antipodal = getAntipodalPoint(point);
+											console.log(antipodal);
 											// { latitude: -0.523598..., longitude: -1.570796..., altitude: 2.356194... }
-											//const arc = arcLengthHyperSphere(classSettings.utils.polarToCartesian(getAntipodalPoint(classSettings.utils.cartesianToPolar(vertice)), r));
+											const arc = arcLengthHyperSphere(classSettings.utils.polarToCartesian(getAntipodalPoint(classSettings.utils.cartesianToPolar(vertice)), r));
+											*/
 
 											const aNoiseAngles = [];
 											

@@ -46,7 +46,8 @@ class Sphere extends Circle {
 		 * @param {float} [sigma=0] Width of the uncertainty cloud of each vertice. See <b>classSettings.compute.config.SIGMA</b> in <a href="./module-HyperSphere-HyperSphere.html" target="_blank">HyperSphere</a>.
 		 * @return An array of a cloud of random points in polar coordinates.
 		 **/
-		this.addNoiseAngles = (p, sigma=0) => { return utils.cartesianToPolar(averageVertices.addNoise(p, sigma)); };
+		this.addNoiseAngles = (p, sigma=0) => { return utils.cartesianToPolar(averageVertices.addNoise3D(p, sigma)); };
+		this.addNoisePoint = (p, sigma, r) => { return utils.polarToCartesian(this.addNoiseAngles(p, sigma), r); };//Если напрямую брать averageVertices.addNoise, то непонятно почему облако растянется по углу altitude
 	}
 
 	//base methods

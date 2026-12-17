@@ -83,6 +83,23 @@ function addNoise3D_geo_vmf(p, sigmaGeo, kappa) {
 		z: n.z * ct + (t1.z * cp + t2.z * sp) * st,
 	};
 }
+/**
+ * Sample a uniformly random point inside a 3D ball of radius sigma.
+ * Isotropic, bounded, independent per call. Does NOT mutate the input.
+ * @param {{x:number,y:number,z:number}} p
+ * @param {number} sigma
+ * @returns {{x:number,y:number,z:number}}
+ */
+const addNoise = (p, sigma) => {
+	const R = Math.hypot(p.x, p.y, p.z);
+	if (R === 0) return { x: p.x, y: p.y, z: p.z }; // extremely unlikely
+/*	
+	const pn = { x: p.x / R, y: p.y / R, z: p.z / R };
+	const q = addNoise3D_geo_vmf(pn, sigma, 4 / (sigma * sigma));
+*/	
+	const q = addNoise3D_geo_vmf(p, sigma, 4 / (sigma * sigma));
+	return { x: q.x * R, y: q.y * R, z: q.z * R };
+}
 
 /**
  * Child function to override some base functions for sphere. See <b>overrides</b> parameter of the base <a href="./module-averageVertices.html" target="_blank">averageVertices</a> function.
@@ -117,18 +134,14 @@ const averageVertices = (data) => {
 		RandomVertice: RandomVertice,
 		p: 0.99,//Hyperbola parametr. See RandomVertice.calculateHyperbola
 		force: () => { return {x: 0, y: 0, z: 0 }; },
-		/**
-		 * Sample a uniformly random point inside a 3D ball of radius sigma.
-		 * Isotropic, bounded, independent per call. Does NOT mutate the input.
-		 * @param {{x:number,y:number,z:number}} p
-		 * @param {number} sigma
-		 * @returns {{x:number,y:number,z:number}}
-		 */
 		addNoise: (p, sigma) => {
+			return addNoise(p, sigma);
+/*			
 			const R = Math.hypot(p.x, p.y, p.z);
 			const pn = { x: p.x / R, y: p.y / R, z: p.z / R };
 			const q = addNoise3D_geo_vmf(pn, sigma, 4 / (sigma * sigma));
 			return { x: q.x * R, y: q.y * R, z: q.z * R };
+*/			
 		},
 //		setForse: (force, d, dist, m) => { force.x += (d.x / dist) * m; force.y += (d.y / dist) * m; force.z += (d.z / dist) * m; },
 		setForse: (forces, d, m, iStride) => {
@@ -161,5 +174,6 @@ const averageVertices = (data) => {
 	});
 }
 averageVertices.verticeProxy = averageVerticesBase.verticeProxy;
-averageVertices.addNoise = (p, sigma) => { return addNoise3D_geo_vmf(p, sigma); };
+//averageVertices.addNoise3D = (p, sigma) => { return addNoise3D_geo_vmf(p, sigma); };
+averageVertices.addNoise3D = (p, sigma) => { return addNoise(p, sigma); };
 export default averageVertices;
