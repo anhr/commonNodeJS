@@ -1591,6 +1591,12 @@ class HyperSphere extends MyObject {
 
 			sigma: 'Sigma',
 			sigmaTitle: 'The fraction of the radius over which the vertice is "spread out" randomly.',
+
+			uniformity: 'Uniformity',
+			uniformityTitle: `The uniformity of the distribution of vertices in a random cloud surrounding a reference point on the surface of a hypersphere.
+It is defined by the number of points located in the hemisphere closest to the reference point versus the number of points located in the hemisphere opposite to the reference point.
+For example, if all points in the cloud are situated close to the reference point, the uniformity would be 100|0.
+If all points in the cloud are distributed uniformly across the hypersphere, the uniformity would be approximately 50|50.`,
 		
 			defaultButton: 'Default',
 			defaultAnglesTitle: 'Restore default angles.',
@@ -1638,6 +1644,12 @@ class HyperSphere extends MyObject {
 
 				lang.sigma = 'Sigma';
 				lang.sigmaTitle = 'Доля радиуса, на которую случайно «размазана» вершина.';
+
+				lang.uniformity = 'Равномерность';
+				lang.uniformityTitle = `Равномерность распределения вершин случайного облака, окружающего исходную точку на поверхности гиперсферы.
+Определяется как количество точек, находящихся в ближайшей к исходной точки полусферы и количеству точек, находящихся в противоположной от исходной точки полусферы.
+Например если все точки облака расположены близко к исходнгой точке, то рвномерность будет равна 100|0.
+Если все точки облака расположены равномерно по гиперсфере, то равномерность будет приблизительно равна 50|50.`;
 
 				lang.defaultButton = 'Восстановить';
 				lang.defaultAnglesTitle = 'Восстановить углы по умолчанию';
@@ -2702,6 +2714,11 @@ this.object = () => {
 								const cSigma = aAngleControls.fRandomCloud.add(classSettings.compute.config, 'SIGMA', 0, 1, 0.001);
 								dat.controllerNameAndTitle(cSigma, lang.sigma, lang.sigmaTitle);
 								
+								//коэффициент однородности. Насколько равномерно облако случайных вершин распределено по гиперсфере
+								const cUniformityCoefficient = aAngleControls.fRandomCloud.add({uniformity: '0|0'}, 'uniformity');
+								cUniformityCoefficient.domElement.querySelector('input').readOnly = true;
+								dat.controllerNameAndTitle(cUniformityCoefficient, lang.uniformity, lang.uniformityTitle);
+								
 								// Находим элемент заголовка папки в DOM
 								const folderTitle = aAngleControls.fRandomCloud.domElement.querySelector('.title');
 								folderTitle.addEventListener('click', () => {
@@ -2803,7 +2820,8 @@ this.object = () => {
 													};
 													this.displayResult = () => {
 														middleArc = middleArc / verticesCount;
-	console.log('middleArc = ' + middleArc + '. shortCount = ' + shortCount + '. longCount = ' + longCount);
+														cUniformityCoefficient.setValue(shortCount + '|' + longCount);
+	//console.log('middleArc = ' + middleArc + '. shortCount = ' + shortCount + '. longCount = ' + longCount);
 													};
 												}
 											}
